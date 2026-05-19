@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2001 — Laplacian Smoothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a10;--surface:#0d1117;--surface2:#131920;--border:rgba(212,83,126,0.12);--border2:rgba(212,83,126,0.28);--accent:#993556;--accent-bright:#D4537E;--cyan:#ED93B1;--text:#E2E8F0;--text-dim:#64748B;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(212,83,126,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(212,83,126,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--accent-bright);text-decoration:none;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;opacity:.7;transition:opacity .2s}
+.back:hover{opacity:1}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--accent-bright)}
+h1{font-family:var(--sans);font-size:clamp(26px,4.5vw,48px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+h1 span{color:var(--accent-bright)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:22px}
+.desc-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent-bright);border-radius:0 10px 10px 0;padding:13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-dim);margin-bottom:18px}
+.desc-box strong{color:var(--accent-bright)}
+.desc-box code{color:var(--cyan);background:rgba(212,83,126,.12);padding:1px 5px;border-radius:3px}
+.step-nav{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.sbtn{flex:1;padding:9px 4px;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:all .15s;text-align:center}
+.sbtn:last-child{border-right:none}
+.sbtn.active{background:var(--accent);color:#fff}
+.sbtn:hover:not(.active){background:var(--surface2);color:var(--accent-bright)}
+.snum{display:block;font-size:16px;font-weight:800;font-family:var(--sans);margin-bottom:1px}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-bright),transparent);opacity:.3}
+.clabel{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-bright);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+.clabel::before{content:'//';opacity:.4}
+canvas{display:block;border-radius:6px}
+.ctrl{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.cn{font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+.cv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-bright)}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--accent-bright));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--accent-bright);border:2px solid var(--accent-bright)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sn{font-family:var(--sans);font-size:26px;font-weight:800;color:var(--accent-bright);line-height:1}
+.su{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-dim)}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← kembali ke timeline</a>
+  <div class="eyebrow">2001 — Geometry Processing</div>
+  <h1>Laplacian <span>Smoothing</span></h1>
+  <p class="sub">// Pinkall & Polthier — Discrete Differential Geometry<br>Operator Laplace-Beltrami di mesh — fondasi rigging Gollum di Lord of the Rings</p>
+
+  <div class="step-nav">
+    <button class="sbtn active" onclick="setStep(0,this)"><span class="snum">01</span>Mesh Noisy</button>
+    <button class="sbtn" onclick="setStep(1,this)"><span class="snum">02</span>Laplacian</button>
+    <button class="sbtn" onclick="setStep(2,this)"><span class="snum">03</span>Iterasi</button>
+    <button class="sbtn" onclick="setStep(3,this)"><span class="snum">04</span>Deformasi</button>
+  </div>
+
+  <div class="desc-box" id="descBox">
+    <strong>01 // Mesh Noisy</strong> — Mesh hasil scan 3D sering mengandung noise — vertex-vertex yang posisinya sedikit meleset dari permukaan ideal. Ini membuat surface tampak kasar, tidak cocok untuk render atau animasi.
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="clabel">Perbandingan: sebelum vs sesudah</div>
+      <canvas id="cCompare" width="440" height="340" style="width:100%;height:auto"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#D4537E"></div>mesh noisy (asli)</div>
+        <div class="leg"><div class="ldot" style="background:#9FE1CB"></div>mesh smooth (setelah Laplacian)</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="clabel">Proses iterasi smoothing</div>
+      <canvas id="cIter" width="440" height="340" style="width:100%;height:auto"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#D4537E"></div>iterasi 0 (noisy)</div>
+        <div class="leg"><div class="ldot" style="background:#9FE1CB"></div>iterasi akhir (smooth)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="clabel">Kontrol smoothing</div>
+    <div class="ctrl">
+      <div class="ch"><span class="cn">jumlah iterasi</span><span class="cv" id="vIter">5</span></div>
+      <input type="range" id="sIter" min="0" max="20" value="5" step="1">
+    </div>
+    <div class="ctrl">
+      <div class="ch"><span class="cn">lambda (step size)</span><span class="cv" id="vLambda">0.5</span></div>
+      <input type="range" id="sLambda" min="1" max="9" value="5" step="1">
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="sn" id="iIter">5</div><div class="su">Iterasi</div></div>
+    <div class="stat"><div class="sn" id="iNoise">0.0</div><div class="su">Sisa noise</div></div>
+    <div class="stat"><div class="sn" id="iLambda">0.5</div><div class="su">Lambda</div></div>
+  </div>
+</div>
+
+<script>
+const DESCS=[
+  `<strong>01 // Mesh Noisy</strong> — Mesh hasil scan 3D sering mengandung noise — vertex yang posisinya sedikit meleset. Ini membuat surface tampak kasar, tidak cocok untuk render atau animasi.`,
+  `<strong>02 // Laplacian Operator</strong> — Tiap vertex digeser menuju <em>rata-rata posisi tetangganya</em>. Formula: <code>v_new = v + λ · L(v)</code> di mana <code>L(v) = avg(neighbors) - v</code>. Ini operator Laplace diskret di atas mesh.`,
+  `<strong>03 // Iterasi</strong> — Smoothing dijalankan berkali-kali. Setiap iterasi, semua vertex digeser sedikit menuju rata-rata tetangga. Makin banyak iterasi dan makin besar <code>λ</code>, makin halus hasilnya — tapi bisa <em>shrink</em>.`,
+  `<strong>04 // Deformasi</strong> — Di film LOTR, Laplacian dipakai untuk deformasi kulit Gollum. Saat sendi bergerak, operator Laplacian memastikan skin mengikuti bone secara halus — tidak kaku atau patah.`
+];
+
+let iterCount=5,lambda=0.5,step=0,angle=0;
+
+function makeNoisyCircle(n, noiseAmp){
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const a=(i/n)*Math.PI*2;
+    const r=1+noiseAmp*(Math.sin(i*3.7)*0.7+Math.cos(i*2.1)*0.5+Math.sin(i*7.3)*0.3);
+    pts.push([Math.cos(a)*r, Math.sin(a)*r]);
+  }
+  return pts;
+}
+
+function laplacianSmooth(pts, iters, lam){
+  let p=[...pts.map(x=>[...x])];
+  const n=p.length;
+  for(let it=0;it<iters;it++){
+    const np=p.map((v,i)=>{
+      const prev=p[(i-1+n)%n], next=p[(i+1)%n];
+      const lx=(prev[0]+next[0])/2-v[0], ly=(prev[1]+next[1])/2-v[1];
+      return[v[0]+lam*lx, v[1]+lam*ly];
+    });
+    p=np;
+  }
+  return p;
+}
+
+function noiseLevel(orig, smoothed){
+  let sum=0;
+  for(let i=0;i<orig.length;i++){const dx=orig[i][0]-smoothed[i][0],dy=orig[i][1]-smoothed[i][1];sum+=Math.sqrt(dx*dx+dy*dy)}
+  return sum/orig.length;
+}
+
+const N=48;
+const noisy=makeNoisyCircle(N,0.18);
+
+function drawCompare(){
+  const cv=document.getElementById('cCompare'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,sc=Math.min(W,H)*.38;
+  const smooth=laplacianSmooth(noisy,iterCount,lambda);
+
+  function drawProfile(pts,strokeColor,fillColor){
+    ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(cx+x*sc,cy+y*sc):ctx.lineTo(cx+x*sc,cy+y*sc));ctx.closePath();
+    ctx.fillStyle=fillColor;ctx.fill();ctx.strokeStyle=strokeColor;ctx.lineWidth=1.5;ctx.stroke();
+  }
+
+  drawProfile(noisy,'#D4537E','rgba(212,83,126,0.12)');
+  drawProfile(smooth,'#9FE1CB','rgba(159,225,203,0.15)');
+
+  noisy.forEach(([x,y],i)=>{ctx.beginPath();ctx.arc(cx+x*sc,cy+y*sc,2,0,Math.PI*2);ctx.fillStyle='rgba(212,83,126,0.7)';ctx.fill()});
+  smooth.forEach(([x,y],i)=>{ctx.beginPath();ctx.arc(cx+x*sc,cy+y*sc,2,0,Math.PI*2);ctx.fillStyle='rgba(159,225,203,0.9)';ctx.fill()});
+
+  const nl=noiseLevel(noisy,smooth);
+  document.getElementById('iNoise').textContent=nl.toFixed(2);
+}
+
+function drawIter(){
+  const cv=document.getElementById('cIter'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,sc=Math.min(W,H)*.36;
+  const steps=Math.max(1,iterCount);
+  for(let s=0;s<=steps;s++){
+    const pts=laplacianSmooth(noisy,s,lambda);
+    const t=s/steps;
+    const r=Math.round(212-53*t),g=Math.round(83+142*t),bl=Math.round(126-(-77)*t);
+    ctx.beginPath();pts.forEach(([x,y],i)=>i===0?ctx.moveTo(cx+x*sc,cy+y*sc):ctx.lineTo(cx+x*sc,cy+y*sc));ctx.closePath();
+    ctx.strokeStyle=`rgb(${r},${g},${bl})`;ctx.lineWidth=s===0||s===steps?2:0.7;ctx.globalAlpha=s===0||s===steps?1:0.4;ctx.stroke();ctx.globalAlpha=1;
+  }
+  ctx.font='10px Space Mono';ctx.fillStyle='rgba(212,83,126,.8)';ctx.textAlign='left';ctx.fillText('iterasi 0',8,16);
+  ctx.fillStyle='rgba(159,225,203,.8)';ctx.fillText('iterasi '+iterCount,8,30);
+  document.getElementById('iIter').textContent=iterCount;
+  document.getElementById('iLambda').textContent=lambda.toFixed(1);
+}
+
+function setStep(idx,el){step=idx;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('descBox').innerHTML=DESCS[idx]}
+document.getElementById('sIter').addEventListener('input',function(){iterCount=+this.value;document.getElementById('vIter').textContent=iterCount;drawCompare();drawIter()});
+document.getElementById('sLambda').addEventListener('input',function(){lambda=this.value/10;document.getElementById('vLambda').textContent=lambda.toFixed(1);drawCompare();drawIter()});
+
+setTimeout(()=>{drawCompare();drawIter()},60);
+</script>
+</body>
+</html>

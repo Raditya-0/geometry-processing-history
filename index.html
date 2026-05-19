@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sejarah Geometry Processing</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #070a10;
+  --surface: #0d1117;
+  --surface2: #131920;
+  --border: rgba(99,179,237,0.12);
+  --border2: rgba(99,179,237,0.25);
+  --blue: #4B6FE4;
+  --blue-bright: #7B9FFF;
+  --cyan: #63B3ED;
+  --salmon: #E8957A;
+  --pink: #D4849B;
+  --yellow: #E8C96B;
+  --text: #E2E8F0;
+  --text-dim: #64748B;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(99,179,237,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,179,237,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none; z-index: 0;
+}
+.wrapper {
+  position: relative; z-index: 1;
+  max-width: 860px; margin: 0 auto;
+  padding: 60px 24px 80px;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: 11px;
+  color: var(--cyan); letter-spacing: 2px;
+  text-transform: uppercase; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.eyebrow::before { content:''; width:32px; height:1px; background:var(--cyan); }
+h1 {
+  font-family: var(--sans); font-size: clamp(36px,6vw,64px);
+  font-weight: 800; line-height: 1.02; color: #fff;
+  letter-spacing: -2px; margin-bottom: 16px;
+}
+h1 span { color: var(--blue-bright); }
+.intro {
+  font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+  line-height: 1.8; max-width: 500px; margin-bottom: 56px;
+}
+
+/* TIMELINE */
+.timeline { position: relative; }
+.timeline::before {
+  content: ''; position: absolute;
+  left: 90px; top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(to bottom, transparent, var(--border2) 10%, var(--border2) 90%, transparent);
+}
+
+.entry {
+  display: flex; gap: 0; align-items: stretch;
+  margin-bottom: 0; cursor: pointer;
+  text-decoration: none; color: inherit;
+  position: relative;
+}
+.entry + .entry { margin-top: 2px; }
+
+.year-col {
+  width: 90px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  align-items: flex-end; padding-right: 24px;
+  padding-top: 28px;
+}
+.year-badge {
+  font-family: var(--sans); font-size: 13px; font-weight: 800;
+  color: #fff; background: var(--blue);
+  padding: 5px 12px; border-radius: 4px;
+  white-space: nowrap; transition: all .2s;
+  position: relative; z-index: 1;
+}
+.entry:hover .year-badge { transform: scale(1.05); }
+
+/* connector dot */
+.connector {
+  position: absolute; left: 90px;
+  top: 35px; width: 10px; height: 10px;
+  background: var(--bg); border: 2px solid var(--blue);
+  border-radius: 50%; transform: translateX(-50%);
+  transition: all .2s; z-index: 1;
+}
+.entry:hover .connector { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+
+.card-col { flex: 1; padding: 12px 0 12px 36px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px; padding: 22px 24px;
+  transition: all .2s; position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.entry:hover .card { border-color: var(--border2); transform: translateX(4px); }
+.entry:hover .card::before { opacity: .5; }
+
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.card-title { font-size: 16px; font-weight: 700; color: #fff; line-height: 1.3; }
+.arrow {
+  flex-shrink: 0; width: 32px; height: 32px;
+  border-radius: 50%; border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--cyan);
+  transition: all .2s;
+}
+.entry:hover .arrow { background: var(--blue); border-color: var(--blue); color: #fff; transform: translateX(4px); }
+
+.card-desc { font-family: var(--mono); font-size: 11px; color: var(--text-dim); line-height: 1.7; margin-bottom: 14px; }
+
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag {
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: .5px; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 3px;
+  border: 1px solid; 
+}
+
+/* per-entry accent colors */
+.e0 .year-badge { background: #4B6FE4; }
+.e0 .connector { border-color: #4B6FE4; }
+.e0:hover .connector { background: #4B6FE4; box-shadow: 0 0 10px #4B6FE4; }
+.e0 .tag { color: #7B9FFF; border-color: rgba(123,159,255,.3); background: rgba(123,159,255,.08); }
+
+.e1 .year-badge { background: #0F6E56; }
+.e1 .connector { border-color: #1D9E75; }
+.e1:hover .connector { background: #1D9E75; box-shadow: 0 0 10px #1D9E75; }
+.e1 .tag { color: #5DCAA5; border-color: rgba(93,202,165,.3); background: rgba(93,202,165,.08); }
+
+.e2 .year-badge { background: #993556; }
+.e2 .connector { border-color: #D4537E; }
+.e2:hover .connector { background: #D4537E; box-shadow: 0 0 10px #D4537E; }
+.e2 .tag { color: #ED93B1; border-color: rgba(237,147,177,.3); background: rgba(237,147,177,.08); }
+
+.e3 .year-badge { background: #854F0B; }
+.e3 .connector { border-color: #EF9F27; }
+.e3:hover .connector { background: #EF9F27; box-shadow: 0 0 10px #EF9F27; }
+.e3 .tag { color: #FAC775; border-color: rgba(250,199,117,.3); background: rgba(250,199,117,.08); }
+
+.e4 .year-badge { background: #185FA5; }
+.e4 .connector { border-color: #63B3ED; }
+.e4:hover .connector { background: #63B3ED; box-shadow: 0 0 10px #63B3ED; }
+.e4 .tag { color: #85B7EB; border-color: rgba(133,183,235,.3); background: rgba(133,183,235,.08); }
+
+.impact {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid rgba(99,179,237,.08);
+  font-family: var(--mono); font-size: 10px;
+  color: rgba(99,179,237,.5); display: flex; align-items: center; gap: 6px;
+}
+.impact::before { content: '→'; }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="eyebrow">Geometry Processing — Sejarah</div>
+  <h1>Lima Era<br><span>yang Membentuk</span><br>GP Modern</h1>
+  <p class="intro">// Dari rekonstruksi organ 3D pertama di 1987 hingga AR di smartphone — klik era untuk eksplorasi interaktif.</p>
+
+  <div class="timeline">
+
+    <a class="entry e0" href="1987_marching_cubes.html">
+      <div class="year-col"><div class="year-badge">1987</div></div>
+      <div class="connector"></div>
+      <div class="card-col"><div class="card">
+        <div class="card-top">
+          <div class="card-title">Marching Cubes<br>Lorensen &amp; Cline — GE Medical Systems</div>
+          <div class="arrow">→</div>
+        </div>
+        <p class="card-desc">Rekonstruksi mesh 3D dari data volume CT scan. Skull 3D pertama manusia dipublikasikan di SIGGRAPH 1987. Algoritma ini masih jadi fondasi semua software radiologi modern.</p>
+        <div class="tags">
+          <span class="tag">Voxel → Mesh</span>
+          <span class="tag">CT / MRI</span>
+          <span class="tag">Lookup Table 256</span>
+          <span class="tag">Medical Imaging</span>
+        </div>
+        <div class="impact">Masih dipakai di ITK, 3D Slicer, semua DICOM viewer hingga sekarang</div>
+      </div></div>
+    </a>
+
+    <a class="entry e1" href="1997_qem.html">
+      <div class="year-col"><div class="year-badge">1997</div></div>
+      <div class="connector"></div>
+      <div class="card-col"><div class="card">
+        <div class="card-top">
+          <div class="card-title">Quadric Error Metric<br>Garland &amp; Heckbert — Mesh Simplification</div>
+          <div class="arrow">→</div>
+        </div>
+        <p class="card-desc">Menyederhanakan mesh 3D dengan menggabungkan edge (edge collapse) sambil meminimalkan distorsi visual. Dipakai di Quake III, lalu jadi fondasi Nanite di Unreal Engine 5.</p>
+        <div class="tags">
+          <span class="tag">Edge Collapse</span>
+          <span class="tag">Level of Detail</span>
+          <span class="tag">Quadric Matrix</span>
+          <span class="tag">Game Engine</span>
+        </div>
+        <div class="impact">Setiap game engine (Unity, Unreal, Godot) punya QEM di pipeline aset 3D-nya</div>
+      </div></div>
+    </a>
+
+    <a class="entry e2" href="2001_laplacian.html">
+      <div class="year-col"><div class="year-badge">2001</div></div>
+      <div class="connector"></div>
+      <div class="card-col"><div class="card">
+        <div class="card-top">
+          <div class="card-title">Discrete Differential Geometry<br>Pinkall &amp; Polthier — Laplace-Beltrami</div>
+          <div class="arrow">→</div>
+        </div>
+        <p class="card-desc">Formalisasi operator Laplace-Beltrami di atas mesh poligon. Memungkinkan smoothing, parameterization, dan shape analysis tanpa perlu surface kontinu. Fondasi rigging Gollum di LOTR.</p>
+        <div class="tags">
+          <span class="tag">Laplacian</span>
+          <span class="tag">Mesh Smoothing</span>
+          <span class="tag">Skin Deformation</span>
+          <span class="tag">VFX Film</span>
+        </div>
+        <div class="impact">Fondasi rigging di Maya, Houdini, dan Blender hingga sekarang</div>
+      </div></div>
+    </a>
+
+    <a class="entry e3" href="2006_poisson.html">
+      <div class="year-col"><div class="year-badge">2006</div></div>
+      <div class="connector"></div>
+      <div class="card-col"><div class="card">
+        <div class="card-top">
+          <div class="card-title">Poisson Surface Reconstruction<br>Kazhdan et al. — Standar Industri</div>
+          <div class="arrow">→</div>
+        </div>
+        <p class="card-desc">Mengubah point cloud LiDAR menjadi mesh mulus via Poisson equation di octree hirarkis. Dipakai Google Earth untuk rekonstruksi bangunan 3D kota-kota besar dari aerial scan.</p>
+        <div class="tags">
+          <span class="tag">Point Cloud</span>
+          <span class="tag">Poisson Equation</span>
+          <span class="tag">Octree</span>
+          <span class="tag">LiDAR / SLAM</span>
+        </div>
+        <div class="impact">Pipeline standar di Tesla, Waymo, HERE Maps, dan Google Earth</div>
+      </div></div>
+    </a>
+
+    <a class="entry e4" href="2011_kinectfusion.html">
+      <div class="year-col"><div class="year-badge">2011</div></div>
+      <div class="connector"></div>
+      <div class="card-col"><div class="card">
+        <div class="card-top">
+          <div class="card-title">KinectFusion<br>Newcombe et al. — Microsoft Research</div>
+          <div class="arrow">→</div>
+        </div>
+        <p class="card-desc">Rekonstruksi ruangan 3D secara real-time di GPU dengan sensor Kinect $150. Pakai TSDF (Truncated Signed Distance Function). Fondasi ARKit, ARCore, dan LiDAR iPhone.</p>
+        <div class="tags">
+          <span class="tag">TSDF</span>
+          <span class="tag">Real-Time SLAM</span>
+          <span class="tag">Depth Sensor</span>
+          <span class="tag">AR / HoloLens</span>
+        </div>
+        <div class="impact">Setiap AR di smartphone sekarang turun langsung dari KinectFusion</div>
+      </div></div>
+    </a>
+
+  </div>
+</div>
+</body>
+</html>

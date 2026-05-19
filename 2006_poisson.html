@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2006 — Poisson Surface Reconstruction</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a10;--surface:#0d1117;--surface2:#131920;--border:rgba(239,159,39,0.12);--border2:rgba(239,159,39,0.28);--accent:#854F0B;--accent-bright:#EF9F27;--cyan:#FAC775;--text:#E2E8F0;--text-dim:#64748B;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(239,159,39,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(239,159,39,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--accent-bright);text-decoration:none;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;opacity:.7;transition:opacity .2s}
+.back:hover{opacity:1}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--accent-bright)}
+h1{font-family:var(--sans);font-size:clamp(26px,4.5vw,48px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+h1 span{color:var(--accent-bright)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:22px}
+.desc-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent-bright);border-radius:0 10px 10px 0;padding:13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-dim);margin-bottom:18px}
+.desc-box strong{color:var(--accent-bright)}
+.desc-box code{color:var(--cyan);background:rgba(239,159,39,.12);padding:1px 5px;border-radius:3px}
+.step-nav{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.sbtn{flex:1;padding:9px 4px;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:all .15s;text-align:center}
+.sbtn:last-child{border-right:none}
+.sbtn.active{background:var(--accent);color:#fff}
+.sbtn:hover:not(.active){background:var(--surface2);color:var(--accent-bright)}
+.snum{display:block;font-size:16px;font-weight:800;font-family:var(--sans);margin-bottom:1px}
+.main-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-bright),transparent);opacity:.3}
+.clabel{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-bright);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+.clabel::before{content:'//';opacity:.4}
+canvas{display:block;border-radius:6px;width:100%;height:auto}
+.ctrl{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.cn{font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+.cv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-bright)}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--accent-bright));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--accent-bright);border:2px solid var(--accent-bright)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sn{font-family:var(--sans);font-size:26px;font-weight:800;color:var(--accent-bright);line-height:1}
+.su{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-dim)}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← kembali ke timeline</a>
+  <div class="eyebrow">2006 — Geometry Processing</div>
+  <h1>Poisson Surface <span>Reconstruction</span></h1>
+  <p class="sub">// Kazhdan et al. — SIGGRAPH 2006<br>Dari point cloud LiDAR ke mesh mulus — Google Earth, Waymo, Tesla pakai pipeline ini</p>
+
+  <div class="step-nav">
+    <button class="sbtn active" onclick="setStep(0,this)"><span class="snum">01</span>Point Cloud</button>
+    <button class="sbtn" onclick="setStep(1,this)"><span class="snum">02</span>Normal</button>
+    <button class="sbtn" onclick="setStep(2,this)"><span class="snum">03</span>Octree</button>
+    <button class="sbtn" onclick="setStep(3,this)"><span class="snum">04</span>Surface</button>
+  </div>
+
+  <div class="desc-box" id="descBox">
+    <strong>01 // Point Cloud</strong> — LiDAR scanner menembakkan laser dan mengukur waktu pantulan. Hasilnya: jutaan titik 3D tanpa koneksi. Ini <code>point cloud</code> — belum ada surface, hanya kumpulan titik.
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="clabel">Point cloud + normals</div>
+      <canvas id="cCloud" width="310" height="280"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#EF9F27"></div>titik LiDAR</div>
+        <div class="leg"><div class="ldot" style="background:#FAC775"></div>vektor normal</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="clabel">Octree grid</div>
+      <canvas id="cOctree" width="310" height="280"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:rgba(239,159,39,.3);border:1px solid #EF9F27"></div>sel aktif octree</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="clabel">Implicit function → surface</div>
+      <canvas id="cSurface" width="310" height="280"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#EF9F27"></div>isosurface Poisson</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="clabel">Kontrol</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="ctrl">
+        <div class="ch"><span class="cn">jumlah titik</span><span class="cv" id="vPts">200</span></div>
+        <input type="range" id="sPts" min="50" max="400" value="200" step="10">
+      </div>
+      <div class="ctrl">
+        <div class="ch"><span class="cn">noise level</span><span class="cv" id="vNoise">0.02</span></div>
+        <input type="range" id="sNoise" min="0" max="10" value="2" step="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="sn" id="iPts">200</div><div class="su">Titik LiDAR</div></div>
+    <div class="stat"><div class="sn" id="iCells">0</div><div class="su">Sel Octree aktif</div></div>
+    <div class="stat"><div class="sn" id="iSeg">0</div><div class="su">Segmen surface</div></div>
+  </div>
+</div>
+
+<script>
+const IE=[
+  [],[[0,1],[0,3]],[[0,1],[1,2]],[[0,3],[1,2]],
+  [[1,2],[2,3]],[[0,1],[1,2],[2,3],[0,3]],[[0,1],[2,3]],
+  [[0,3],[2,3]],[[0,3],[2,3]],[[0,1],[2,3]],
+  [[0,1],[0,3],[1,2],[2,3]],[[1,2],[2,3]],
+  [[0,3],[1,2]],[[0,1],[1,2]],[[0,1],[0,3]],[]
+];
+const DESCS=[
+  `<strong>01 // Point Cloud</strong> — LiDAR menembakkan laser dan mengukur waktu pantulan. Hasilnya: jutaan titik 3D tanpa koneksi. Ini <code>point cloud</code> — belum ada surface, hanya kumpulan titik.`,
+  `<strong>02 // Estimasi Normal</strong> — Tiap titik butuh <code>vektor normal</code> (arah "keluar" surface). Dihitung dari k-nearest neighbors via PCA — eigenvector dengan eigenvalue terkecil dari covariance matrix lokal.`,
+  `<strong>03 // Octree Discretization</strong> — Volume didiskretisasi ke <code>octree</code> — grid hierarkis yang lebih rapat di area banyak titik. Ini menjaga efisiensi: daerah kosong tidak dikomputasi.`,
+  `<strong>04 // Poisson Surface</strong> — Masalah dirumuskan sebagai <code>Poisson equation</code>: cari fungsi implisit χ sehingga ∇χ ≈ normal field. Solusinya diekstrak sebagai isosurface — surface yang halus dan menutup rapat.`
+];
+
+let nPts=200,noiseLevel=0.02,step=0,cloudPts=[],angle=0;
+
+function genCloud(n,noise){
+  const pts=[];
+  for(let i=0;i<n;i++){
+    const a=(i/n)*Math.PI*2,r=1+Math.sin(a*3)*.25;
+    const nx_=Math.cos(a),ny_=Math.sin(a);
+    const jx=(Math.random()-.5)*noise*2,jy=(Math.random()-.5)*noise*2;
+    pts.push({x:(r+jx)*Math.cos(a),y:(r+jy)*Math.sin(a),nx:nx_,ny:ny_});
+  }
+  return pts;
+}
+
+function drawCloud(){
+  const cv=document.getElementById('cCloud'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,sc=Math.min(W,H)*.38;
+  cloudPts.forEach(({x,y,nx,ny})=>{
+    ctx.beginPath();ctx.arc(cx+x*sc,cy+y*sc,2,0,Math.PI*2);ctx.fillStyle='#EF9F27';ctx.fill();
+    if(step>=1){ctx.beginPath();ctx.moveTo(cx+x*sc,cy+y*sc);ctx.lineTo(cx+(x+nx*.12)*sc,cy+(y+ny*.12)*sc);ctx.strokeStyle='rgba(250,199,117,0.5)';ctx.lineWidth=0.8;ctx.stroke()}
+  });
+}
+
+function drawOctree(){
+  const cv=document.getElementById('cOctree'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,sc=Math.min(W,H)*.38;
+  const gridSize=10,cw=W/gridSize,ch=H/gridSize;
+  let activeCells=0;
+  for(let r=0;r<gridSize;r++){
+    for(let c=0;c<gridSize;c++){
+      const gx=(c/gridSize-.5)*2,gy=(r/gridSize-.5)*2;
+      const hasNear=cloudPts.some(p=>Math.abs(p.x-gx)<0.25&&Math.abs(p.y-gy)<0.25);
+      if(hasNear){
+        ctx.fillStyle='rgba(239,159,39,0.15)';ctx.fillRect(c*cw,r*ch,cw,ch);
+        ctx.strokeStyle='rgba(239,159,39,0.4)';ctx.lineWidth=0.8;ctx.strokeRect(c*cw,r*ch,cw,ch);
+        activeCells++;
+        const sc2=2;
+        for(let sr=0;sr<sc2;sr++)for(let sc_=0;sc_<sc2;sc_++){
+          const sx=c*cw+sc_*(cw/sc2),sy=r*ch+sr*(ch/sc2);
+          ctx.strokeStyle='rgba(239,159,39,0.2)';ctx.lineWidth=0.3;ctx.strokeRect(sx,sy,cw/sc2,ch/sc2);
+        }
+      }
+    }
+  }
+  document.getElementById('iCells').textContent=activeCells;
+}
+
+function drawSurface(){
+  const cv=document.getElementById('cSurface'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,sc=Math.min(W,H)*.38;
+  const N2=24;
+  const field=[];
+  for(let r=0;r<=N2;r++){for(let c=0;c<=N2;c++){const gx=(c/N2-.5)*2.4,gy=(r/N2-.5)*2.4;const minD=Math.min(...cloudPts.map(p=>Math.sqrt((p.x-gx)**2+(p.y-gy)**2)));field.push({r,c,gx,gy,v:minD<.22?1:0,d:minD})}}
+  const cw=W/N2,ch=H/N2;
+  const eM=[[0,1],[1,2],[2,3],[3,0]];
+  const lerp2=(v0,v1,x0,y0,x1,y1,t)=>{const a=(t-v0)/((v1-v0)||.001);return[x0+(x1-x0)*a,y0+(y1-y0)*a]};
+  let segCount=0;
+  for(let r=0;r<N2;r++){
+    for(let c=0;c<N2;c++){
+      const get=(rr,cc)=>field[rr*(N2+1)+cc];
+      const A=get(r,c),B=get(r,c+1),C=get(r+1,c+1),D=get(r+1,c);
+      const v=[A.v,B.v,C.v,D.v];
+      const co=[[c*cw,r*ch],[(c+1)*cw,r*ch],[(c+1)*cw,(r+1)*ch],[c*cw,(r+1)*ch]];
+      let idx=0;if(v[0])idx|=1;if(v[1])idx|=2;if(v[2])idx|=4;if(v[3])idx|=8;
+      if(idx===0||idx===15)continue;
+      IE[idx]&&IE[idx].forEach(([ea,eb])=>{
+        const[a0,a1]=eM[ea],[b0,b1]=eM[eb];
+        const pa=lerp2(v[a0],v[a1],co[a0][0],co[a0][1],co[a1][0],co[a1][1],.5);
+        const pb=lerp2(v[b0],v[b1],co[b0][0],co[b0][1],co[b1][0],co[b1][1],.5);
+        ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);
+        ctx.shadowColor='#EF9F27';ctx.shadowBlur=6;
+        ctx.strokeStyle='#EF9F27';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;segCount++;
+      });
+    }
+  }
+  cloudPts.forEach(({x,y})=>{ctx.beginPath();ctx.arc(cx+x*sc,cy+y*sc,1.5,0,Math.PI*2);ctx.fillStyle='rgba(250,199,117,0.3)';ctx.fill()});
+  document.getElementById('iSeg').textContent=segCount;
+}
+
+function redraw(){cloudPts=genCloud(nPts,noiseLevel);drawCloud();drawOctree();drawSurface();document.getElementById('iPts').textContent=nPts}
+function setStep(idx,el){step=idx;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('descBox').innerHTML=DESCS[idx];drawCloud()}
+document.getElementById('sPts').addEventListener('input',function(){nPts=+this.value;document.getElementById('vPts').textContent=nPts;redraw()});
+document.getElementById('sNoise').addEventListener('input',function(){noiseLevel=this.value/100*5;document.getElementById('vNoise').textContent=noiseLevel.toFixed(2);redraw()});
+
+setTimeout(redraw,60);
+</script>
+</body>
+</html>

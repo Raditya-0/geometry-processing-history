@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2011 — KinectFusion</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a10;--surface:#0d1117;--surface2:#131920;--border:rgba(99,179,237,0.12);--border2:rgba(99,179,237,0.28);--accent:#185FA5;--accent-bright:#63B3ED;--cyan:#85B7EB;--text:#E2E8F0;--text-dim:#64748B;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,179,237,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,179,237,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--accent-bright);text-decoration:none;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;opacity:.7;transition:opacity .2s}
+.back:hover{opacity:1}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--accent-bright)}
+h1{font-family:var(--sans);font-size:clamp(26px,4.5vw,48px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+h1 span{color:var(--accent-bright)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:22px}
+.desc-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent-bright);border-radius:0 10px 10px 0;padding:13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-dim);margin-bottom:18px}
+.desc-box strong{color:var(--accent-bright)}
+.desc-box code{color:var(--cyan);background:rgba(99,179,237,.12);padding:1px 5px;border-radius:3px}
+.step-nav{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.sbtn{flex:1;padding:9px 4px;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:all .15s;text-align:center}
+.sbtn:last-child{border-right:none}
+.sbtn.active{background:var(--accent);color:#fff}
+.sbtn:hover:not(.active){background:var(--surface2);color:var(--accent-bright)}
+.snum{display:block;font-size:16px;font-weight:800;font-family:var(--sans);margin-bottom:1px}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-bright),transparent);opacity:.3}
+.clabel{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-bright);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+.clabel::before{content:'//';opacity:.4}
+canvas{display:block;border-radius:6px;width:100%;height:auto}
+.ctrl{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.cn{font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+.cv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-bright)}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--accent-bright));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--accent-bright);border:2px solid var(--accent-bright)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sn{font-family:var(--sans);font-size:26px;font-weight:800;color:var(--accent-bright);line-height:1}
+.su{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-dim)}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.frame-bar{display:flex;gap:3px;flex-wrap:wrap;margin-top:10px}
+.fb{width:16px;height:16px;border-radius:2px;border:1px solid var(--border);cursor:pointer;transition:all .15s}
+.fb.done{background:rgba(99,179,237,.3);border-color:var(--accent-bright)}
+.fb.current{background:var(--accent-bright);border-color:var(--accent-bright);box-shadow:0 0 6px var(--accent-bright)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← kembali ke timeline</a>
+  <div class="eyebrow">2011 — Geometry Processing</div>
+  <h1>Kinect<span>Fusion</span></h1>
+  <p class="sub">// Newcombe et al. — Microsoft Research, SIGGRAPH 2011<br>Rekonstruksi ruangan 3D real-time di GPU — fondasi ARKit, ARCore, HoloLens</p>
+
+  <div class="step-nav">
+    <button class="sbtn active" onclick="setStep(0,this)"><span class="snum">01</span>Depth Frame</button>
+    <button class="sbtn" onclick="setStep(1,this)"><span class="snum">02</span>TSDF Volume</button>
+    <button class="sbtn" onclick="setStep(2,this)"><span class="snum">03</span>Fusion</button>
+    <button class="sbtn" onclick="setStep(3,this)"><span class="snum">04</span>Surface</button>
+  </div>
+
+  <div class="desc-box" id="descBox">
+    <strong>01 // Depth Frame</strong> — Kinect menggunakan <code>structured light</code> atau ToF sensor. Setiap frame menghasilkan depth map — gambar 2D di mana nilai tiap pixel = jarak ke sensor dalam mm. Kamera bergerak, frame terus datang @ 30fps.
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="clabel">Depth frame Kinect (simulasi)</div>
+      <canvas id="cDepth" width="440" height="300"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#63B3ED"></div>dekat (biru)</div>
+        <div class="leg"><div class="ldot" style="background:#E8957A"></div>jauh (merah)</div>
+      </div>
+      <div class="frame-bar" id="frameBar"></div>
+    </div>
+    <div class="card">
+      <div class="clabel">TSDF Volume — irisan 2D</div>
+      <canvas id="cTSDF" width="440" height="300"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#185FA5"></div>dalam surface</div>
+        <div class="leg"><div class="ldot" style="background:#63B3ED"></div>surface (TSDF≈0)</div>
+        <div class="leg"><div class="ldot" style="background:#E8957A"></div>luar surface</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="clabel">Kontrol</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="ctrl">
+        <div class="ch"><span class="cn">frame ke-</span><span class="cv" id="vFrame">1</span></div>
+        <input type="range" id="sFrame" min="1" max="20" value="1" step="1">
+      </div>
+      <div class="ctrl">
+        <div class="ch"><span class="cn">truncation dist</span><span class="cv" id="vTrunc">0.1</span></div>
+        <input type="range" id="sTrunc" min="1" max="10" value="3" step="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="sn" id="iFrame">1</div><div class="su">Frame diproses</div></div>
+    <div class="stat"><div class="sn" id="iVox">0</div><div class="su">Voxel ter-update</div></div>
+    <div class="stat"><div class="sn" id="iMs">33</div><div class="su">Ms per frame</div></div>
+  </div>
+</div>
+
+<script>
+const DESCS=[
+  `<strong>01 // Depth Frame</strong> — Kinect menggunakan <code>structured light</code> atau ToF sensor. Tiap frame = depth map 2D — nilai pixel = jarak ke sensor. Kamera bergerak, frame datang @ 30fps.`,
+  `<strong>02 // TSDF Volume</strong> — Volume 3D didiskretisasi ke grid voxel. Tiap voxel menyimpan <code>TSDF</code> — Truncated Signed Distance Function: jarak bertanda ke surface terdekat, di-truncate di ±δ. Negatif = dalam, positif = luar.`,
+  `<strong>03 // Fusion</strong> — Setiap depth frame di-"fuse" ke TSDF volume: nilai voxel diperbarui dengan running weighted average. Frame baru sedikit menggeser nilai TSDF. Makin banyak frame, makin akurat dan makin smooth.`,
+  `<strong>04 // Surface Extraction</strong> — Surface diekstrak dari TSDF volume sebagai <code>isosurface di nilai 0</code> — sama seperti Marching Cubes. Bedanya: karena TSDF sudah smooth dari banyak frame, hasilnya sangat bersih.`
+];
+
+let frameN=1,truncD=0.1,step=0;
+const NFRAMES=20;
+
+function depthField(frame){
+  const f=[];
+  const R=20,cx=14+Math.cos(frame*.4)*4,cy=12+Math.sin(frame*.3)*3;
+  for(let r=0;r<24;r++)for(let c=0;c<32;c++){
+    const dx=c-cx,dy=r-cy,d=Math.sqrt(dx*dx+dy*dy);
+    const depth=0.5+d/R+.03*(Math.sin(c*.8+frame*.5)*Math.cos(r*.6+frame*.4));
+    f.push(Math.max(0,Math.min(1,depth)));
+  }
+  return f;
+}
+
+function drawDepth(){
+  const cv=document.getElementById('cDepth'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const rows=24,cols=32,cw=W/cols,ch=H/rows;
+  const d=depthField(frameN);
+  d.forEach((v,i)=>{
+    const r=Math.floor(i/cols),c=i%cols;
+    const hot=v,cold=1-v;
+    const R=Math.round(232*hot+99*cold),G=Math.round(149*hot+179*cold),B=Math.round(122*hot+237*cold);
+    ctx.fillStyle=`rgb(${R},${G},${B})`;
+    ctx.fillRect(c*cw,r*ch,cw,ch);
+  });
+  ctx.font='10px Space Mono';ctx.fillStyle='rgba(255,255,255,0.5)';ctx.textAlign='right';
+  ctx.fillText('frame #'+frameN,W-6,H-6);
+}
+
+function tsdfFused(upToFrame,trunc){
+  const rows=24,cols=32,tsdf=new Float32Array(rows*cols).fill(1);
+  for(let f=1;f<=upToFrame;f++){
+    const d=depthField(f);
+    d.forEach((depth,i)=>{const sdf=(depth-.5)/.5;const t=Math.max(-trunc,Math.min(trunc,sdf));tsdf[i]=tsdf[i]*.8+t*.2});
+  }
+  return tsdf;
+}
+
+function drawTSDF(){
+  const cv=document.getElementById('cTSDF'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const rows=24,cols=32,cw=W/cols,ch=H/rows;
+  const tsdf=tsdfFused(frameN,truncD);
+  let voxUpdated=0;
+  tsdf.forEach((v,i)=>{
+    const r=Math.floor(i/cols),c=i%cols;
+    let R,G,B;
+    if(v<-.05){R=24;G=95;B=165}
+    else if(Math.abs(v)<=.05){R=99;G=179;B=237;voxUpdated++}
+    else{R=232;G=149;B=122}
+    ctx.fillStyle=`rgb(${R},${G},${B})`;
+    ctx.fillRect(c*cw,r*ch,cw,ch);
+    ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=.3;ctx.strokeRect(c*cw,r*ch,cw,ch);
+  });
+  const IE=[
+    [],[[0,1],[0,3]],[[0,1],[1,2]],[[0,3],[1,2]],
+    [[1,2],[2,3]],[[0,1],[1,2],[2,3],[0,3]],[[0,1],[2,3]],
+    [[0,3],[2,3]],[[0,3],[2,3]],[[0,1],[2,3]],
+    [[0,1],[0,3],[1,2],[2,3]],[[1,2],[2,3]],
+    [[0,3],[1,2]],[[0,1],[1,2]],[[0,1],[0,3]],[]
+  ];
+  const eM=[[0,1],[1,2],[2,3],[3,0]];
+  const lerp=(v0,v1,x0,y0,x1,y1,t)=>{const a=(t-v0)/((v1-v0)||.001);return[x0+(x1-x0)*a,y0+(y1-y0)*a]};
+  for(let r=0;r<rows-1;r++){for(let c=0;c<cols-1;c++){
+    const g=(rr,cc)=>tsdf[rr*cols+cc];
+    const v=[g(r,c),g(r,c+1),g(r+1,c+1),g(r+1,c)];
+    const co=[[c*cw,r*ch],[(c+1)*cw,r*ch],[(c+1)*cw,(r+1)*ch],[c*cw,(r+1)*ch]];
+    let idx=0;if(v[0]<0)idx|=1;if(v[1]<0)idx|=2;if(v[2]<0)idx|=4;if(v[3]<0)idx|=8;
+    if(idx===0||idx===15)continue;
+    IE[idx]&&IE[idx].forEach(([ea,eb])=>{
+      const[a0,a1]=eM[ea],[b0,b1]=eM[eb];
+      const pa=lerp(v[a0],v[a1],co[a0][0],co[a0][1],co[a1][0],co[a1][1],0);
+      const pb=lerp(v[b0],v[b1],co[b0][0],co[b0][1],co[b1][0],co[b1][1],0);
+      ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);
+      ctx.shadowColor='#63B3ED';ctx.shadowBlur=8;
+      ctx.strokeStyle='#63B3ED';ctx.lineWidth=2.5;ctx.stroke();ctx.shadowBlur=0;
+    });
+  }}
+  document.getElementById('iVox').textContent=voxUpdated;
+  document.getElementById('iMs').textContent=Math.round(33-frameN*.5+Math.random()*2);
+}
+
+function buildFrameBar(){
+  const bar=document.getElementById('frameBar');
+  for(let i=1;i<=NFRAMES;i++){
+    const b=document.createElement('div');b.className='fb';b.id='fb'+i;
+    b.onclick=()=>{frameN=i;document.getElementById('sFrame').value=i;document.getElementById('vFrame').textContent=i;document.getElementById('iFrame').textContent=i;updateFrameBar();drawDepth();drawTSDF()};
+    bar.appendChild(b);
+  }
+  updateFrameBar();
+}
+function updateFrameBar(){for(let i=1;i<=NFRAMES;i++){const b=document.getElementById('fb'+i);b.className='fb'+(i<frameN?' done':i===frameN?' current':'')}}
+
+function setStep(idx,el){step=idx;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('descBox').innerHTML=DESCS[idx]}
+document.getElementById('sFrame').addEventListener('input',function(){frameN=+this.value;document.getElementById('vFrame').textContent=frameN;document.getElementById('iFrame').textContent=frameN;updateFrameBar();drawDepth();drawTSDF()});
+document.getElementById('sTrunc').addEventListener('input',function(){truncD=this.value/100;document.getElementById('vTrunc').textContent=truncD.toFixed(2);drawTSDF()});
+
+buildFrameBar();
+setTimeout(()=>{drawDepth();drawTSDF()},60);
+</script>
+</body>
+</html>

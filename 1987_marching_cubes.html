@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1987 — Marching Cubes</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a10;--surface:#0d1117;--surface2:#131920;--border:rgba(99,179,237,0.12);--border2:rgba(99,179,237,0.28);--accent:#4B6FE4;--accent-bright:#7B9FFF;--cyan:#63B3ED;--text:#E2E8F0;--text-dim:#64748B;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,179,237,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(99,179,237,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--cyan);text-decoration:none;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;opacity:.7;transition:opacity .2s}
+.back:hover{opacity:1}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--cyan)}
+h1{font-family:var(--sans);font-size:clamp(26px,4.5vw,48px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+h1 span{color:var(--accent-bright)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:22px}
+.step-nav{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.sbtn{flex:1;padding:9px 4px;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:all .15s;text-align:center}
+.sbtn:last-child{border-right:none}
+.sbtn.active{background:var(--accent);color:#fff}
+.sbtn:hover:not(.active){background:var(--surface2);color:var(--cyan)}
+.snum{display:block;font-size:16px;font-weight:800;font-family:var(--sans);margin-bottom:1px}
+.desc-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-dim);margin-bottom:18px}
+.desc-box strong{color:var(--cyan)}
+.desc-box code{color:var(--accent-bright);background:rgba(75,111,228,.15);padding:1px 5px;border-radius:3px}
+.main-grid{display:grid;grid-template-columns:1fr 340px;gap:14px;margin-bottom:14px}
+@media(max-width:780px){.main-grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.3}
+.clabel{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cyan);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+.clabel::before{content:'//';opacity:.4}
+canvas{display:block;border-radius:6px}
+.ctrl{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.cn{font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+.cv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-bright)}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--cyan));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--accent-bright);border:2px solid var(--accent-bright)}
+.tgrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:14px}
+.tbtn{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.5px;padding:4px 10px;border-radius:3px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text-dim);transition:all .15s;text-transform:uppercase}
+.tbtn.on{background:rgba(75,111,228,.2);border-color:var(--accent);color:var(--accent-bright)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sn{font-family:var(--sans);font-size:26px;font-weight:800;color:var(--accent-bright);line-height:1}
+.su{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-dim)}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.lk-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:8px}
+.lk-cell{aspect-ratio:1;border-radius:3px;border:1px solid var(--border);cursor:pointer;transition:all .15s;overflow:hidden}
+.lk-cell:hover{border-color:var(--cyan)}
+.lk-cell.active{border-color:var(--accent-bright);box-shadow:0 0 6px rgba(123,159,255,.4)}
+.scanline{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.3;animation:scan 3s linear infinite;pointer-events:none}
+@keyframes scan{0%{top:-2px}100%{top:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← kembali ke timeline</a>
+  <div class="eyebrow">1987 — Geometry Processing</div>
+  <h1>Marching <span>Cubes</span></h1>
+  <p class="sub">// Lorensen & Cline, GE Medical Systems — SIGGRAPH 1987<br>Rekonstruksi mesh 3D dari volume data CT scan — skull manusia pertama</p>
+
+  <div class="step-nav">
+    <button class="sbtn active" onclick="setStep(0,this)"><span class="snum">01</span>Voxel</button>
+    <button class="sbtn" onclick="setStep(1,this)"><span class="snum">02</span>Isovalue</button>
+    <button class="sbtn" onclick="setStep(2,this)"><span class="snum">03</span>Crossing</button>
+    <button class="sbtn" onclick="setStep(3,this)"><span class="snum">04</span>Interpolasi</button>
+    <button class="sbtn" onclick="setStep(4,this)"><span class="snum">05</span>Mesh</button>
+  </div>
+
+  <div class="desc-box" id="descBox">
+    <strong>01 // Voxel Grid</strong> — Data CT scan adalah grid 3D angka. Tiap kotak = <code>voxel</code>. Nilai = kepadatan jaringan: <code>~100</code> tulang, <code>~50</code> jaringan lunak, <code>~0</code> udara.
+  </div>
+
+  <div class="main-grid">
+    <div class="card" style="animation:pulse-border 3s ease-in-out infinite">
+      <div class="scanline"></div>
+      <div class="clabel">Grid Voxel — irisan CT scan</div>
+      <canvas id="cVoxel" width="660" height="340" style="width:100%;height:auto"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#4B6FE4"></div>di dalam (≥ iso)</div>
+        <div class="leg"><div class="ldot" style="background:#131920;border:1px solid #334155"></div>di luar</div>
+        <div class="leg"><div class="ldot" style="background:#7B9FFF"></div>isosurface</div>
+        <div class="leg"><div class="ldot" style="background:rgba(99,179,237,0.3);border:1px solid #63B3ED"></div>crossing cell</div>
+        <div class="leg"><div class="ldot" style="background:#E8957A"></div>titik interpolasi</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="card">
+        <div class="clabel">Kontrol</div>
+        <div class="ctrl">
+          <div class="ch"><span class="cn">isovalue</span><span class="cv" id="vIso">50</span></div>
+          <input type="range" id="sIso" min="5" max="95" value="50" step="1">
+        </div>
+        <div class="ctrl">
+          <div class="ch"><span class="cn">resolusi grid</span><span class="cv" id="vRes">8×8</span></div>
+          <input type="range" id="sRes" min="4" max="14" value="8" step="1">
+        </div>
+        <div class="tgrow">
+          <button class="tbtn on" id="bvoxel" onclick="tl('voxel')">Nilai</button>
+          <button class="tbtn on" id="bedge" onclick="tl('edge')">Crossing</button>
+          <button class="tbtn on" id="btri" onclick="tl('tri')">Surface</button>
+          <button class="tbtn on" id="bdots" onclick="tl('dots')">Titik</button>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1">
+        <div class="clabel">Mesh 3D — skull hasil rekonstruksi</div>
+        <canvas id="c3d" width="300" height="210" style="width:100%;height:auto"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="clabel">Lookup table — 256 kasus</div>
+        <div class="lk-grid" id="lkGrid"></div>
+        <p style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-top:6px">2⁸ = 256 konfigurasi sudut. Tiap kasus → pola segitiga statis.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="sn" id="iSeg">0</div><div class="su">Segmen surface</div></div>
+    <div class="stat"><div class="sn" id="iCell">0</div><div class="su">Crossing cells</div></div>
+    <div class="stat"><div class="sn" id="iIso">50</div><div class="su">Isovalue aktif</div></div>
+  </div>
+</div>
+
+<style>
+@keyframes pulse-border{0%,100%{border-color:rgba(99,179,237,.12)}50%{border-color:rgba(99,179,237,.3)}}
+</style>
+
+<script>
+const IE=[
+  [],[[0,1],[0,3]],[[0,1],[1,2]],[[0,3],[1,2]],
+  [[1,2],[2,3]],[[0,1],[1,2],[2,3],[0,3]],[[0,1],[2,3]],
+  [[0,3],[2,3]],[[0,3],[2,3]],[[0,1],[2,3]],
+  [[0,1],[0,3],[1,2],[2,3]],[[1,2],[2,3]],
+  [[0,3],[1,2]],[[0,1],[1,2]],[[0,1],[0,3]],[]
+];
+const DESCS=[
+  `<strong>01 // Voxel Grid</strong> — Data CT scan adalah grid 3D angka. Tiap kotak = <code>voxel</code>. Nilai = kepadatan jaringan: <code>~100</code> tulang, <code>~50</code> jaringan lunak, <code>~0</code> udara.`,
+  `<strong>02 // Isovalue</strong> — Kita pilih nilai ambang (<code>isovalue</code>). Voxel ≥ isovalue = "di dalam". Geser slider untuk mengubah threshold dan lihat boundary bergeser.`,
+  `<strong>03 // Crossing Cells</strong> — Sel yang punya sudut <em>di dalam</em> sekaligus <em>di luar</em> = <code>crossing cell</code>. Ada <code>256 konfigurasi</code> (2⁸). Semua pola segitiga disimpan di lookup table statis — O(1).`,
+  `<strong>04 // Interpolasi Tepi</strong> — Titik surface <em>diinterpolasi linear</em> di sepanjang tepi antara dua sudut berbeda sisi. Makin dekat nilai ke isovalue, makin ke situ titiknya. Ini yang membuat mesh halus.`,
+  `<strong>05 // Mesh Jadi</strong> — Semua segmen disambung jadi kontur kontinu. Di 3D dikerjakan lapis demi lapis. Hasilnya mesh permukaan organ siap dirotasi, dicetak, atau disimulasi.`
+];
+
+const layers={voxel:true,edge:true,tri:true,dots:true};
+let N=8,iso=50,step=0,field=[],angle=0;
+
+function genField(n){
+  const cx=n/2-.5,cy=n/2-.5,f=[];
+  for(let r=0;r<n;r++){const row=[];for(let c=0;c<n;c++){const dx=c-cx,dy=r-cy,d=Math.sqrt(dx*dx+dy*dy),base=100-d*(100/(n/2)),noise=Math.sin(c*1.7+r*.9)*8+Math.cos(r*2.1+c*.7)*6;row.push(Math.max(0,Math.min(100,base+noise)))}f.push(row)}
+  return f;
+}
+function lerp(v0,v1,x0,y0,x1,y1,t){const a=(t-v0)/((v1-v0)||.001);return[x0+(x1-x0)*a,y0+(y1-y0)*a]}
+function march(f,n,iv,cw,ch,ox,oy){
+  const segs=[],cells=[],eM=[[0,1],[1,2],[2,3],[3,0]];
+  for(let r=0;r<n-1;r++)for(let c=0;c<n-1;c++){
+    const v=[f[r][c],f[r][c+1],f[r+1][c+1],f[r+1][c]];
+    const co=[[ox+c*cw,oy+r*ch],[ox+(c+1)*cw,oy+r*ch],[ox+(c+1)*cw,oy+(r+1)*ch],[ox+c*cw,oy+(r+1)*ch]];
+    let idx=0;if(v[0]>=iv)idx|=1;if(v[1]>=iv)idx|=2;if(v[2]>=iv)idx|=4;if(v[3]>=iv)idx|=8;
+    if(idx===0||idx===15)continue;
+    cells.push({r,c,idx});
+    IE[idx].forEach(([ea,eb])=>{const[a0,a1]=eM[ea],[b0,b1]=eM[eb];segs.push([lerp(v[a0],v[a1],co[a0][0],co[a0][1],co[a1][0],co[a1][1],iv),lerp(v[b0],v[b1],co[b0][0],co[b0][1],co[b1][0],co[b1][1],iv)])})
+  }
+  return{segs,cells};
+}
+
+function drawVoxel(){
+  const cv=document.getElementById('cVoxel'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const pad=10,cw=(W-2*pad)/N,ch=(H-2*pad)/N,ox=pad,oy=pad,fs=Math.max(8,Math.min(13,cw*.36));
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const v=field[r][c],ins=v>=iso,t=v/100;
+    ctx.fillStyle=ins?`rgba(${Math.round(75+t*60)},${Math.round(111+t*50)},228,${.4+t*.5})`:'#0d1117';
+    ctx.fillRect(ox+c*cw+.5,oy+r*ch+.5,cw-1,ch-1);
+    ctx.strokeStyle=ins?'rgba(99,179,237,0.2)':'rgba(99,179,237,0.07)';ctx.lineWidth=.5;
+    ctx.strokeRect(ox+c*cw+.5,oy+r*ch+.5,cw-1,ch-1);
+    if(layers.voxel&&cw>18){ctx.fillStyle=ins?'rgba(123,159,255,.9)':'rgba(100,116,139,.7)';ctx.font=`${fs}px Space Mono`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(Math.round(v),ox+c*cw+cw/2,oy+r*ch+ch/2)}
+  }
+  const{segs,cells}=march(field,N,iso,cw,ch,ox,oy);
+  if(layers.edge)cells.forEach(({r,c})=>{ctx.fillStyle='rgba(99,179,237,0.07)';ctx.fillRect(ox+c*cw+1,oy+r*ch+1,cw-2,ch-2);ctx.strokeStyle='rgba(99,179,237,0.4)';ctx.lineWidth=step>=2?1.5:.8;ctx.strokeRect(ox+c*cw+1,oy+r*ch+1,cw-2,ch-2)});
+  if(layers.dots&&step>=3)segs.forEach(([pa,pb])=>[pa,pb].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4,0,Math.PI*2);ctx.fillStyle='#E8957A';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke()}));
+  if(layers.tri){ctx.shadowColor='#7B9FFF';ctx.shadowBlur=step>=4?8:4;segs.forEach(([pa,pb])=>{ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.strokeStyle='#7B9FFF';ctx.lineWidth=step>=4?2.5:2;ctx.stroke()});ctx.shadowBlur=0}
+  if(step===2&&cells.length>0){const{r,c,idx}=cells[Math.floor(cells.length/2)];ctx.strokeStyle='#E8957A';ctx.lineWidth=2;ctx.strokeRect(ox+c*cw+1,oy+r*ch+1,cw-2,ch-2);ctx.font='9px Space Mono';ctx.fillStyle='#E8957A';ctx.textAlign='left';ctx.fillText('case '+idx,ox+c*cw+2,oy+r*ch-4)}
+  document.getElementById('iSeg').textContent=segs.length;
+  document.getElementById('iCell').textContent=cells.length;
+  document.getElementById('iIso').textContent=iso;
+}
+
+function draw3D(){
+  const cv=document.getElementById('c3d'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2-8,R=Math.min(W,H)*.37,NL=20,a=angle,faces=[];
+  for(let ly=0;ly<NL-1;ly++){
+    const t=ly/(NL-1),t2=(ly+1)/(NL-1),r=R*(.2+Math.sin(t*Math.PI)*.8),r2=R*(.2+Math.sin(t2*Math.PI)*.8),z1=(t-.5)*2*R*.55,z2=(t2-.5)*2*R*.55,nS=Math.max(5,Math.round(16*Math.sin((t+t2)/2*Math.PI)));
+    for(let i=0;i<nS;i++){const a1=(i/nS)*Math.PI*2+a,a2=((i+1)/nS)*Math.PI*2+a,proj=(aa,rr,zz)=>[cx+Math.cos(aa)*rr,cy+Math.sin(aa)*rr*.4+zz*.5];faces.push({pts:[proj(a1,r,z1),proj(a2,r,z1),proj(a2,r2,z2),proj(a1,r2,z2)],z:(z1+z2)/2+Math.cos((a1+a2)/2)*r*.25,t:(t+t2)/2})}
+  }
+  faces.sort((a,b)=>a.z-b.z);
+  faces.forEach(({pts,t})=>{const lv=.25+t*.65,rb=Math.round(75*lv),gb=Math.round(111*lv),bl=Math.round(228*(.7+lv*.3));ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=`rgb(${rb},${gb},${bl})`;ctx.fill();ctx.strokeStyle='rgba(123,159,255,0.5)';ctx.lineWidth=.4;ctx.stroke()});
+  ctx.font='9px Space Mono';ctx.fillStyle='rgba(99,179,237,.5)';ctx.textAlign='center';ctx.fillText('skull mesh — '+faces.length+' face',cx,H-4);
+  angle+=.01;requestAnimationFrame(draw3D);
+}
+
+function buildLK(){
+  const g=document.getElementById('lkGrid');
+  for(let i=0;i<64;i++){
+    const cell=document.createElement('div');cell.className='lk-cell';
+    const c=document.createElement('canvas');c.width=24;c.height=24;c.style.width='100%';c.style.height='auto';
+    const ctx=c.getContext('2d'),idx=i%16,W=24,H=24,m=3;
+    ctx.clearRect(0,0,W,H);
+    const co=[[m,m],[W-m,m],[W-m,H-m],[m,H-m]];
+    [!!(idx&1),!!(idx&2),!!(idx&4),!!(idx&8)].forEach((ins,[i])=>{ctx.beginPath();ctx.arc(co[i][0],co[i][1],2.5,0,Math.PI*2);ctx.fillStyle=ins?'#7B9FFF':'#1e2a3a';ctx.fill()});
+    const eM2=[[0,1],[1,2],[2,3],[3,0]],mid=([x0,y0],[x1,y1])=>[(x0+x1)/2,(y0+y1)/2];
+    IE[idx]&&IE[idx].forEach(([ea,eb])=>{const pa=mid(co[eM2[ea][0]],co[eM2[ea][1]]),pb=mid(co[eM2[eb][0]],co[eM2[eb][1]]);ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.strokeStyle='#7B9FFF';ctx.lineWidth=1.5;ctx.stroke()});
+    cell.appendChild(c);cell.addEventListener('click',()=>{document.querySelectorAll('.lk-cell').forEach(x=>x.classList.remove('active'));cell.classList.add('active')});
+    g.appendChild(cell);
+  }
+}
+
+function tl(k){layers[k]=!layers[k];document.getElementById('b'+k).classList.toggle('on',layers[k]);drawVoxel()}
+function setStep(idx,el){step=idx;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('descBox').innerHTML=DESCS[idx];drawVoxel()}
+document.getElementById('sIso').addEventListener('input',function(){iso=+this.value;document.getElementById('vIso').textContent=iso;drawVoxel()});
+document.getElementById('sRes').addEventListener('input',function(){N=+this.value;document.getElementById('vRes').textContent=N+'×'+N;field=genField(N);drawVoxel()});
+
+field=genField(N);buildLK();setTimeout(()=>{drawVoxel();draw3D()},60);
+</script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1997 — Quadric Error Metric</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a10;--surface:#0d1117;--surface2:#131920;--border:rgba(93,202,165,0.12);--border2:rgba(93,202,165,0.28);--accent:#0F6E56;--accent-bright:#5DCAA5;--cyan:#9FE1CB;--text:#E2E8F0;--text-dim:#64748B;--mono:'Space Mono',monospace;--sans:'Syne',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(93,202,165,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(93,202,165,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:28px 22px 60px}
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--accent-bright);text-decoration:none;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px;opacity:.7;transition:opacity .2s}
+.back:hover{opacity:1}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent-bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--accent-bright)}
+h1{font-family:var(--sans);font-size:clamp(26px,4.5vw,48px);font-weight:800;line-height:1.05;color:#fff;letter-spacing:-1px;margin-bottom:8px}
+h1 span{color:var(--accent-bright)}
+.sub{font-family:var(--mono);font-size:11px;color:var(--text-dim);line-height:1.7;margin-bottom:22px}
+.desc-box{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent-bright);border-radius:0 10px 10px 0;padding:13px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:var(--text-dim);margin-bottom:18px}
+.desc-box strong{color:var(--accent-bright)}
+.desc-box code{color:var(--cyan);background:rgba(93,202,165,.12);padding:1px 5px;border-radius:3px}
+.step-nav{display:flex;gap:0;margin-bottom:20px;border:1px solid var(--border2);border-radius:8px;overflow:hidden}
+.sbtn{flex:1;padding:9px 4px;font-family:var(--mono);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text-dim);background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:all .15s;text-align:center}
+.sbtn:last-child{border-right:none}
+.sbtn.active{background:var(--accent);color:#fff}
+.sbtn:hover:not(.active){background:var(--surface2);color:var(--accent-bright)}
+.snum{display:block;font-size:16px;font-weight:800;font-family:var(--sans);margin-bottom:1px}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.main-grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-bright),transparent);opacity:.3}
+.clabel{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-bright);margin-bottom:12px;display:flex;align-items:center;gap:5px}
+.clabel::before{content:'//';opacity:.4}
+canvas{display:block;border-radius:6px}
+.ctrl{margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.cn{font-family:var(--mono);font-size:11px;color:var(--text-dim)}
+.cv{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent-bright)}
+input[type=range]{width:100%;height:3px;appearance:none;background:linear-gradient(90deg,var(--accent),var(--accent-bright));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--accent-bright);border:2px solid var(--accent-bright)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sn{font-family:var(--sans);font-size:26px;font-weight:800;color:var(--accent-bright);line-height:1}
+.su{font-family:var(--mono);font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.leg{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-dim)}
+.ldot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.tag{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:3px;border:1px solid rgba(93,202,165,.3);color:var(--accent-bright);background:rgba(93,202,165,.08);display:inline-block;margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← kembali ke timeline</a>
+  <div class="eyebrow">1997 — Geometry Processing</div>
+  <h1>Quadric Error <span>Metric</span></h1>
+  <p class="sub">// Garland & Heckbert — Mesh Simplification<br>Menyederhanakan mesh dengan meminimalkan error geometri — Quake III sampai Unreal Nanite</p>
+
+  <div class="step-nav">
+    <button class="sbtn active" onclick="setStep(0,this)"><span class="snum">01</span>Mesh Asli</button>
+    <button class="sbtn" onclick="setStep(1,this)"><span class="snum">02</span>Edge Collapse</button>
+    <button class="sbtn" onclick="setStep(2,this)"><span class="snum">03</span>Quadric Error</button>
+    <button class="sbtn" onclick="setStep(3,this)"><span class="snum">04</span>LOD Result</button>
+  </div>
+
+  <div class="desc-box" id="descBox">
+    <strong>01 // Mesh Asli</strong> — Mesh 3D bisa punya ratusan ribu segitiga. Untuk objek jauh di game atau film, detail sebanyak itu tidak perlu. Kita perlu menyederhanakan mesh tanpa merusak bentuknya.
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="clabel">Mesh sebelum simplifikasi</div>
+      <canvas id="cBefore" width="440" height="340" style="width:100%;height:auto"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#5DCAA5;opacity:.5"></div>face mesh asli</div>
+        <div class="leg"><div class="ldot" style="background:#5DCAA5"></div>tepi wireframe</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="clabel">Mesh setelah simplifikasi (LOD)</div>
+      <canvas id="cAfter" width="440" height="340" style="width:100%;height:auto"></canvas>
+      <div class="legend">
+        <div class="leg"><div class="ldot" style="background:#E8957A;opacity:.5"></div>face simplified</div>
+        <div class="leg"><div class="ldot" style="background:#E8957A"></div>tepi setelah collapse</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="clabel">Kontrol simplifikasi</div>
+    <div class="ctrl">
+      <div class="ch"><span class="cn">target segitiga (%)</span><span class="cv" id="vTarget">50%</span></div>
+      <input type="range" id="sTarget" min="5" max="100" value="50" step="5">
+    </div>
+    <div style="margin-top:10px">
+      <span class="tag">Edge Collapse</span>
+      <span class="tag">Quadric Matrix 4×4</span>
+      <span class="tag">Min-Heap Priority</span>
+      <span class="tag">O(n log n)</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="sn" id="iBefore">0</div><div class="su">Segitiga asli</div></div>
+    <div class="stat"><div class="sn" id="iAfter">0</div><div class="su">Setelah LOD</div></div>
+    <div class="stat"><div class="sn" id="iRatio">0%</div><div class="su">Reduksi</div></div>
+  </div>
+</div>
+
+<script>
+const DESCS=[
+  `<strong>01 // Mesh Asli</strong> — Mesh 3D bisa punya ratusan ribu segitiga. Untuk objek jauh di game atau film, detail sebanyak itu tidak perlu. Kita perlu menyederhanakan mesh tanpa merusak bentuknya.`,
+  `<strong>02 // Edge Collapse</strong> — Operasi dasar QEM: dua vertex dihubungkan sebuah edge <em>di-collapse</em> menjadi satu vertex baru. Edge dengan error terkecil di-collapse duluan menggunakan <code>min-heap</code> priority queue.`,
+  `<strong>03 // Quadric Error</strong> — Setiap vertex punya <code>matriks quadric 4×4</code> yang mengukur jarak ke set bidang di sekitarnya. Vertex baru diletakkan di posisi yang meminimalkan jumlah error quadric kedua vertex asal.`,
+  `<strong>04 // LOD Result</strong> — Geser slider untuk mengontrol tingkat simplifikasi. Di game, objek jauh pakai LOD rendah (sedikit segitiga), yang dekat pakai LOD tinggi. Unreal Engine 5 "Nanite" mengotomasi ini per-pixel.`
+];
+
+let targetPct=50,step=0,angle=0;
+
+function buildMesh(n){
+  const verts=[],faces=[];
+  const R=1, r=0.35;
+  const NS=n, NT=Math.max(3,Math.floor(n/2));
+  for(let t=0;t<=NT;t++)for(let s=0;s<NS;s++){
+    const phi=(t/NT)*Math.PI, theta=(s/NS)*Math.PI*2;
+    const x=(R+r*Math.cos(phi))*Math.cos(theta);
+    const y=(R+r*Math.cos(phi))*Math.sin(theta);
+    const z=r*Math.sin(phi);
+    verts.push([x,y,z]);
+  }
+  for(let t=0;t<NT;t++)for(let s=0;s<NS;s++){
+    const a=t*(NS)+s, b=t*(NS)+((s+1)%NS), c=(t+1)*(NS)+s, d=(t+1)*(NS)+((s+1)%NS);
+    faces.push([a,b,d],[a,d,c]);
+  }
+  return{verts,faces};
+}
+
+function simplify(verts,faces,pct){
+  const target=Math.max(4,Math.floor(faces.length*pct/100));
+  let f=[...faces.map(x=>[...x])];
+  const v=[...verts.map(x=>[...x])];
+  while(f.length>target){
+    let bestErr=Infinity,bestEdge=null,bestI=-1,bestJ=-1;
+    const checked=new Set();
+    for(let fi=0;fi<Math.min(f.length,200);fi++){
+      const face=f[fi];
+      for(let e=0;e<3;e++){
+        const i=face[e],j=face[(e+1)%3];
+        const key=Math.min(i,j)+','+Math.max(i,j);
+        if(checked.has(key))continue;checked.add(key);
+        const mx=(v[i][0]+v[j][0])/2,my=(v[i][1]+v[j][1])/2,mz=(v[i][2]+v[j][2])/2;
+        const dx=v[i][0]-v[j][0],dy=v[i][1]-v[j][1],dz=v[i][2]-v[j][2];
+        const err=dx*dx+dy*dy+dz*dz;
+        if(err<bestErr){bestErr=err;bestEdge=[mx,my,mz];bestI=i;bestJ=j}
+      }
+    }
+    if(bestI<0)break;
+    v[bestI]=bestEdge;
+    f=f.map(face=>face.map(idx=>idx===bestJ?bestI:idx)).filter(face=>face[0]!==face[1]&&face[1]!==face[2]&&face[0]!==face[2]);
+  }
+  return{verts:v,faces:f};
+}
+
+function project(v,cx,cy,R,a){
+  const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(.4),sb=Math.sin(.4);
+  const x=v[0]*ca-v[1]*sa, y2=v[0]*sa+v[1]*ca, z=v[2];
+  const y=y2*cb-z*sb, zz=y2*sb+z*cb;
+  const sc=R/(2+zz*.5);
+  return[cx+x*sc,cy-y*sc,zz];
+}
+
+function drawMesh(canvasId,verts,faces,accentHex,fillAlpha){
+  const cv=document.getElementById(canvasId),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,R=Math.min(W,H)*.42;
+  const proj=v=>project(v,cx,cy,R,angle);
+  const tris=faces.map(([a,b,c])=>{
+    const pa=proj(verts[a]),pb=proj(verts[b]),pc=proj(verts[c]);
+    const z=(pa[2]+pb[2]+pc[2])/3;
+    return{pa,pb,pc,z};
+  }).sort((a,b)=>a.z-b.z);
+  const r=parseInt(accentHex.slice(1,3),16),g=parseInt(accentHex.slice(3,5),16),bl=parseInt(accentHex.slice(5,7),16);
+  tris.forEach(({pa,pb,pc,z})=>{
+    const lv=Math.max(0,Math.min(1,(.5+z*.3)));
+    ctx.beginPath();ctx.moveTo(pa[0],pa[1]);ctx.lineTo(pb[0],pb[1]);ctx.lineTo(pc[0],pc[1]);ctx.closePath();
+    ctx.fillStyle=`rgba(${Math.round(r*lv)},${Math.round(g*lv)},${Math.round(bl*lv)},${fillAlpha})`;ctx.fill();
+    ctx.strokeStyle=accentHex;ctx.lineWidth=.5;ctx.stroke();
+  });
+}
+
+let baseMesh=buildMesh(16,8);
+function redraw(){
+  const{verts:sv,faces:sf}=simplify(baseMesh.verts,baseMesh.faces,targetPct);
+  drawMesh('cBefore',baseMesh.verts,baseMesh.faces,'#5DCAA5',.3);
+  drawMesh('cAfter',sv,sf,'#E8957A',.4);
+  document.getElementById('iBefore').textContent=baseMesh.faces.length;
+  document.getElementById('iAfter').textContent=sf.length;
+  document.getElementById('iRatio').textContent=Math.round((1-sf.length/baseMesh.faces.length)*100)+'%';
+}
+
+function animate(){angle+=.008;redraw();requestAnimationFrame(animate)}
+
+function setStep(idx,el){step=idx;document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('active'));el.classList.add('active');document.getElementById('descBox').innerHTML=DESCS[idx]}
+document.getElementById('sTarget').addEventListener('input',function(){targetPct=+this.value;document.getElementById('vTarget').textContent=targetPct+'%';redraw()});
+
+setTimeout(()=>animate(),60);
+</script>
+</body>
+</html>
